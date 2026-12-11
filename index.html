@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VAER patrol desk</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE work: a police analyst's desktop tool, calm and dense
+   IDEA the Cyber Patrolling desk app itself, mid-shift, with today's sheet already run
+   PICTURE the working app: route strip, website queue, evidence view, family graph, live certificate feed
+   COLOUR white work area, pale slate sidebar #e3ecf0, ink #121212, red #e3120b for risk and the human gate, slate #2e6f8e
+   TYPE Inter throughout, tabular figures in tables
+   LAYOUT sidebar left with views, top bar with run status; phone: views as a scroll row on top, panels stack */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f171c);--side:light-dark(#e3ecf0,#16242c);--ink:light-dark(#121212,#e8eef1);--soft:light-dark(#55616b,#9fb0ba);--red:light-dark(#d4100a,#ff5a4f);--slate:light-dark(#2e6f8e,#7cbcd9);--rule:light-dark(#d5dde2,#273943);--tint:light-dark(#f3f6f8,#15212a);--ok:light-dark(#1d7a4d,#5fd39a);--amber:light-dark(#9a5b00,#f0b45b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;font-size:12.5px;color:var(--soft);background:var(--tint);white-space:nowrap}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+code,.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.app{display:grid;grid-template-columns:220px minmax(0,1fr);height:100%}
+.side{background:var(--side);padding:18px 12px;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
+.brand{font-weight:700;font-size:20px;letter-spacing:.02em;padding:0 10px 2px}
+.brand small{display:block;font-weight:500;font-size:12px;color:var(--soft);letter-spacing:0}
+.nav{display:flex;flex-direction:column;gap:2px;margin-top:14px}
+.nav button{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;min-height:44px;box-sizing:border-box;border-radius:6px;font-weight:500}
+.nav button:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.nav button[aria-current=page]{background:var(--bg);font-weight:600}
+.nav button:focus-visible{outline:2px solid var(--slate)}
+.nav .ct{font-size:12px;font-variant-numeric:tabular-nums;background:var(--red);color:#fff;border-radius:10px;padding:0 7px}
+.sidefoot{margin-top:auto;font-size:12px;color:var(--soft);padding:10px}
+.main{display:flex;flex-direction:column;min-height:0}
+.bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 22px;border-bottom:1px solid var(--rule)}
+.bar h1{font-size:18px;margin:0;font-weight:600}
+.bar .sp{flex:1}
+.proto{font-size:12px;border:1px solid var(--rule);padding:3px 9px;border-radius:12px;color:var(--soft);white-space:nowrap}
+.who{font-size:13px;color:var(--soft);white-space:nowrap}
+.view{padding:20px 22px 40px;overflow-y:auto;flex:1}
+.view[hidden]{display:none}
+.btn{border:1px solid var(--rule);background:var(--bg);padding:9px 14px;min-height:40px;border-radius:6px;font-weight:500}
+.btn:hover{border-color:var(--soft)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.red{background:var(--red);color:#fff;border-color:var(--red)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.chip:focus-visible{outline:2px solid var(--slate);outline-offset:2px}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:10px;white-space:nowrap}
+.L-Low{background:color-mix(in srgb,var(--slate) 16%,transparent);color:var(--slate)}
+.L-Medium{background:color-mix(in srgb,var(--amber) 18%,transparent);color:var(--amber)}
+.L-High{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
+.L-Critical{background:var(--red);color:#fff}
+.L-None{background:var(--tint);color:var(--soft)}
+.tag{display:inline-block;font-size:12px;background:var(--tint);padding:1px 7px;border-radius:4px;white-space:nowrap;margin:1px 2px 1px 0}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:50;max-width:90vw}
+.toast.on{opacity:1}
+@media(max-width:760px){.app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.side{flex-direction:row;align-items:center;padding:8px 10px;overflow-x:auto}.nav{flex-direction:row;margin:0}.nav button{white-space:nowrap}.sidefoot,.brand small{display:none}.bar{padding:10px 14px}.view{padding:14px}}
+</style>
+<div class="app">
+<aside class="side">
+<div class="brand">VAER<small>Cyber Patrolling desk</small></div>
+<nav class="nav" id="nav" aria-label="Views">
+<button data-v="overview" aria-current="page">Today's run</button>
+<button data-v="sites">Websites <span class="ct" id="ctPending">0</span></button>
+<button data-v="families">Kit families</button>
+<button data-v="warning">Early warning <span class="ct" id="ctWarn">0</span></button>
+<button data-v="monitor">Monitoring</button>
+<button data-v="rules">Rules &amp; weights</button>
+</nav>
+<div class="sidefoot">Runs locally on this computer. Local LLM: offline. Evidence store: encrypted, hashed.</div>
+</aside>
+<div class="main">
+<div class="bar"><h1 id="vTitle">Today's run</h1><span class="sp"></span><span class="proto">Prototype · sample data</span><span class="who">Duty officer · Cyber Patrolling</span></div>
+
+<style>
+.route{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;margin-bottom:18px}
+.stn{border-top:4px solid var(--rule);padding:8px 2px 0;font-size:12px;color:var(--soft);transition:border-color .3s,color .3s}
+.stn b{display:block;color:var(--ink);font-size:12.5px;font-weight:600}
+.stn.done{border-color:var(--slate)}
+.stn.act{border-color:var(--ink);color:var(--ink)}
+.stn.gate.done{border-color:var(--red)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:0;border:1px solid var(--rule);border-radius:8px;margin-bottom:18px}
+.kpi{padding:12px 14px;border-right:1px solid var(--rule)}
+.kpi:last-child{border-right:0}
+.kpi span{font-size:12px;color:var(--soft);display:block}
+.kpi b{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
+.ovgrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px}
+.log{background:var(--tint);border-radius:8px;padding:12px 14px;height:330px;overflow-y:auto;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;line-height:1.6}
+.log div{animation:in .3s ease-out}
+.log .t{color:var(--soft);margin-right:8px}
+.log .r{color:var(--red)}
+@keyframes in{from{opacity:0;transform:translateY(4px)}}
+.h2{font-size:15px;font-weight:600;margin:0 0 8px}
+.runrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.runrow .file{font-size:13px;color:var(--soft)}
+.prog{height:6px;background:var(--tint);border-radius:3px;flex:1;min-width:120px;overflow:hidden}
+.prog i{display:block;height:100%;width:100%;background:var(--slate);transition:width .3s}
+@media(max-width:900px){.route{grid-template-columns:repeat(5,minmax(0,1fr))}.ovgrid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="view" id="v-overview">
+<div class="runrow">
+<button class="btn pri" id="runBtn">Replay today's run</button>
+<span class="file">NCRP_daily_export_28-01-2027.xlsx · 50 complaints</span>
+<div class="prog"><i id="prog"></i></div>
+<span class="file" id="runState">Completed 09:14</span>
+</div>
+<div class="route" id="route"></div>
+<div class="kpis" id="kpis"></div>
+<div class="ovgrid">
+<div><p class="h2">Run log</p><div class="log" id="log" aria-live="polite"></div></div>
+<div><p class="h2">Needs your decision</p><div class="scroll"><table><thead><tr><th>Website</th><th>Risk</th><th>Family</th></tr></thead><tbody id="ovQueue"></tbody></table></div><p style="font-size:12.5px;color:var(--soft)">Nothing is classified finally or drafted for takedown until an officer verifies it.</p></div>
+</div>
+</section>
+
+<style>
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.filters input,.filters select{border:1px solid var(--rule);background:var(--bg);padding:8px 10px;border-radius:6px;font-size:16px;min-height:40px}
+.filters input{width:240px}
+#siteTable tbody tr{cursor:pointer}
+#siteTable tbody tr:hover{background:var(--tint)}
+#siteTable tbody tr.sel{background:color-mix(in srgb,var(--slate) 12%,transparent)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start}
+.dpanel{border:1px solid var(--rule);border-radius:8px;padding:16px;position:sticky;top:0}
+.dhead{display:flex;justify-content:space-between;gap:10px;align-items:start;margin-bottom:10px}
+.dhead h2{font-size:17px;margin:0;overflow-wrap:anywhere}
+.dhead .sub{font-size:12.5px;color:var(--soft)}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--rule);margin-bottom:12px;overflow-x:auto}
+.tabs button{all:unset;cursor:pointer;padding:9px 12px;font-weight:500;color:var(--soft);border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
+.tabs button:focus-visible{outline:2px solid var(--slate)}
+.kv{display:grid;grid-template-columns:11em minmax(0,1fr);gap:4px 12px;font-size:13px}
+.kv span:nth-child(odd){color:var(--soft)}
+.shot{border:1px solid var(--rule);border-radius:6px;overflow:hidden;margin-bottom:10px}
+.shot .chrome{background:var(--tint);padding:6px 10px;font-size:12px;color:var(--soft);display:flex;gap:8px;align-items:center}
+.shot .chrome i{width:9px;height:9px;border-radius:50%;background:var(--rule);display:inline-block}
+.page{padding:16px;background:#fff;color:#1b1b1b;font-size:13px;display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:14px;align-items:center}
+.page .ph{font-weight:700;font-size:13px;padding:6px 10px;color:#fff;border-radius:4px;grid-column:1/-1}
+.page h4{margin:0 0 6px;font-size:18px;line-height:1.2}
+.page .cta{display:inline-block;margin-top:8px;padding:6px 12px;border-radius:4px;color:#fff;font-weight:600;font-size:12px}
+.page .fld{border:1px solid #bbb;border-radius:3px;padding:4px 8px;margin:4px 0;color:#888;font-size:12px}
+.page .qr{text-align:center;font-size:10.5px;color:#444}
+.hash{font-size:12px;color:var(--soft)}
+.fail{background:var(--tint);border-radius:6px;padding:22px;text-align:center;color:var(--soft);margin-bottom:10px}
+.fail b{display:block;color:var(--ink);font-size:15px}
+.flag{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:7px 0;border-bottom:1px solid var(--rule);font-size:13px}
+.flag small{display:block;color:var(--soft)}
+.flag label{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--soft);white-space:nowrap}
+.score{display:flex;gap:16px;align-items:center;margin:8px 0 12px;flex-wrap:wrap}
+.score .big{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--red)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.actions select,.actions textarea{border:1px solid var(--rule);background:var(--bg);border-radius:6px;padding:8px;font-size:16px}
+.actions textarea{width:100%;min-height:60px}
+.verline{font-size:13px;margin-top:8px}
+@media(max-width:1100px){.split{grid-template-columns:minmax(0,1fr)}.dpanel{position:static}}
+@media(max-width:600px){.kv{grid-template-columns:minmax(0,1fr)}.kv span:nth-child(odd){margin-top:6px}.page{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="view" id="v-sites" hidden>
+<div class="filters">
+<input id="q" type="search" placeholder="Search domain, UPI ID, complaint" aria-label="Search">
+<select id="fLevel" aria-label="Risk level"><option value="">All risk levels</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select>
+<select id="fVer" aria-label="Verification"><option value="">All verification</option><option>Pending</option><option>Confirmed</option><option>Rejected</option></select>
+<button class="btn" id="csvBtn">Copy as CSV</button>
+</div>
+<div class="split">
+<div class="scroll"><table id="siteTable"><thead><tr><th>Website or handle</th><th>Status</th><th class="num">Red flags</th><th>Risk</th><th>Verification</th></tr></thead><tbody></tbody></table></div>
+<div class="dpanel" id="detail"></div>
+</div>
+</section>
+
+<style>
+.famgrid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px}
+.famlist button{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;padding:12px;border:1px solid var(--rule);border-radius:8px;margin-bottom:8px}
+.famlist button[aria-pressed=true]{border-color:var(--ink);background:var(--tint)}
+.famlist button:focus-visible{outline:2px solid var(--slate)}
+.famlist b{display:block}
+.famlist span{font-size:12.5px;color:var(--soft)}
+.gfig{position:relative;height:420px;border:1px solid var(--rule);border-radius:8px;background:var(--tint)}
+.gfig svg{position:absolute;inset:0;width:100%;height:100%}
+.gfig svg text{font-family:Inter,Arial,sans-serif;paint-order:stroke;stroke:var(--tint);stroke-width:4px}
+.choke{margin-top:14px}
+@media(max-width:900px){.famgrid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="view" id="v-families" hidden>
+<div class="famgrid">
+<div class="famlist" id="famList"></div>
+<div>
+<div class="gfig" id="gfig"><svg id="gsvg" role="img" aria-label="Graph of the selected kit family"></svg></div>
+<div class="choke"><p class="h2">Choke points: act here first</p><div class="scroll"><table><thead><tr><th>Shared element</th><th>Kind</th><th class="num">Sites affected</th><th>Suggested action</th></tr></thead><tbody id="chokeBody"></tbody></table></div>
+<div class="actions"><button class="btn pri" id="packBtn">Prepare notice pack for this family</button></div></div>
+</div>
+</div>
+</section>
+
+<style>
+.feedtop{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--soft)}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--red);animation:pulse 1.2s infinite alternate}
+@keyframes pulse{from{opacity:.35}to{opacity:1}}
+#feed tr.hit{background:color-mix(in srgb,var(--red) 8%,transparent)}
+#feed tr{animation:in .35s ease-out}
+</style>
+<section class="view" id="v-warning" hidden>
+<div class="feedtop"><span class="live" id="liveDot"><i></i>Watching Certificate Transparency logs</span><button class="btn" id="feedBtn">Pause feed</button><span style="font-size:13px;color:var(--soft)">New HTTPS certificates are checked against known family naming and impersonated brands. Matches are captured at once.</span></div>
+<div class="scroll"><table><thead><tr><th>Time</th><th>Domain in new certificate</th><th>Issuer</th><th>Match</th><th>Result</th></tr></thead><tbody id="feed"></tbody></table></div>
+</section>
+
+<section class="view" id="v-monitor" hidden>
+<div class="runrow"><button class="btn pri" id="monBtn">Run scheduled check now</button><span class="file" id="monState">Last check 08:30 · next 12:30</span></div>
+<div class="scroll"><table><thead><tr><th>Time</th><th>Domain</th><th>Change</th><th>Before</th><th>After</th><th>Alert</th></tr></thead><tbody id="monBody"></tbody></table></div>
+</section>
+
+<style>
+.rgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px}
+.rules input[type=number]{width:70px;border:1px solid var(--rule);background:var(--bg);border-radius:6px;padding:6px 8px;font-size:16px;text-align:right}
+.src{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--rule)}
+.src input{width:20px;height:20px;accent-color:var(--slate)}
+@media(max-width:900px){.rgrid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="view" id="v-rules" hidden>
+<div class="rgrid">
+<div><p class="h2">Red-flag rules and weights</p><p style="font-size:13px;color:var(--soft);margin-top:0">Changes re-score every website at once and are written to the audit log.</p><div class="scroll"><table class="rules"><thead><tr><th>Rule</th><th>Group</th><th class="num">Weight</th></tr></thead><tbody id="ruleBody"></tbody></table></div></div>
+<div><p class="h2">Risk bands</p><div class="scroll"><table class="rules"><tbody>
+<tr><td>Medium from</td><td class="num"><input type="number" id="tM" value="25" min="0" max="100" aria-label="Medium threshold"> %</td></tr>
+<tr><td>High from</td><td class="num"><input type="number" id="tH" value="50" min="0" max="100" aria-label="High threshold"> %</td></tr>
+<tr><td>Critical from</td><td class="num"><input type="number" id="tC" value="75" min="0" max="100" aria-label="Critical threshold"> %</td></tr>
+</tbody></table></div>
+<p class="h2" style="margin-top:18px">Intelligence sources</p>
+<div id="srcList"></div>
+<p class="h2" style="margin-top:18px">Audit log</p><div class="log" id="audit" style="height:180px"></div></div>
+</div>
+</section>
+</div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<style>
+.modal{position:fixed;inset:0;background:color-mix(in srgb,#000 45%,transparent);display:flex;align-items:center;justify-content:center;padding:16px;z-index:40}
+.modal[hidden]{display:none}
+.mbox{background:var(--bg);border-radius:10px;max-width:760px;width:100%;max-height:90vh;overflow-y:auto;padding:20px}
+.notice{border:1px solid var(--rule);padding:18px;font-size:13.5px;line-height:1.6;white-space:pre-wrap;font-family:Georgia,"Times New Roman",serif;background:var(--tint)}
+</style>
+<div class="modal" id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+<div class="dhead"><h2 id="mTitle">Draft notice</h2><button class="btn" id="mClose">Close</button></div>
+<div class="notice" id="mBody"></div>
+<div class="actions"><button class="btn pri" id="mDocx">Save as DOCX</button><button class="btn" id="mPdf">Save as PDF</button><button class="btn" id="mCopy">Copy text</button></div>
+</div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const RULES=[
+{id:'d1',t:'Domain registered in the last 30 days',g:'Domain',w:8},
+{id:'d2',t:'Registration information privacy-protected',g:'Domain',w:3},
+{id:'d3',t:'Look-alike or typosquatting of a known brand',g:'Domain',w:10},
+{id:'d4',t:'Suspicious SSL/certificate characteristics',g:'Domain',w:4},
+{id:'c1',t:'Unrealistic offers or returns',g:'Content',w:9},
+{id:'c2',t:'Urgent payment demands',g:'Content',w:6},
+{id:'c3',t:'Fake login or credential collection page',g:'Content',w:10},
+{id:'c4',t:'Fake government/financial/institutional identity',g:'Content',w:9},
+{id:'c5',t:'Requests for sensitive information',g:'Content',w:8},
+{id:'p1',t:'Personal account/UPI used for commercial claims',g:'Payment',w:10},
+{id:'p2',t:'UPI payee name inconsistent with the claimed business',g:'Payment',w:8},
+{id:'p3',t:'Payment details embedded in an image',g:'Payment',w:5},
+{id:'p4',t:'Cryptocurrency-only or hard-to-trace payment',g:'Payment',w:9},
+{id:'p5',t:'Gift-card payment request',g:'Payment',w:6},
+{id:'i1',t:'Blacklist/threat-intelligence match',g:'Intelligence',w:10},
+{id:'i2',t:'Same identifier in earlier NCRP complaints',g:'Intelligence',w:9},
+{id:'i3',t:'Hosting shared with known malicious infrastructure',g:'Intelligence',w:7},
+{id:'i4',t:'Kit DNA matches previously reported fraud sites',g:'Intelligence',w:8}];
+const RW=Object.fromEntries(RULES.map(r=>[r.id,r]));
+const REASON={d1:s=>'Created '+s.age+' days before capture (RDAP).',d2:()=>'Registrant hidden by a privacy service.',d3:s=>'Name resembles a brand already seen in family '+s.fam+'.',d4:()=>'Certificate issued hours after registration; covers many unrelated names.',c1:()=>'Page promises fixed high returns.',c2:()=>'Countdown and "pay now" wording on page.',c3:()=>'Form asks for card number and OTP.',c4:()=>'Uses government or bank styling and seals.',c5:()=>'Asks for Aadhaar, PAN or OTP.',p1:s=>'Business payments go to a personal UPI ID: '+s.upi+'.',p2:s=>'QR payee name "'+s.payee+'" does not match the brand on the page.',p3:()=>'UPI details shown inside an image, not a payment interface.',p4:()=>'Deposits asked in USDT.',p5:()=>'Asks for gift-card codes.',i1:s=>'Listed in '+(s.bl==='Confirmed Blacklisted'?'an authorised feed':'internal records')+'.',i2:s=>'Identifier appears in '+(s.prior||2)+' earlier complaints.',i3:s=>'IP '+s.ip+' also hosts other fraud domains.',i4:s=>'Fingerprint close to '+(s.kit||92)+'% of family '+s.fam+'.'};
+const FAM={'F-07':{n:'GrowFast trading kit',type:'Fake investment/trading website',fraud:'Online investment and trading fraud',col:'#0b8f5a'},'F-12':{n:'QuickLoan kit',type:'Fake loan website',fraud:'Loan and financial-service fraud',col:'#1f5fbf'},'F-03':{n:'Parcel KYC kit',type:'Phishing website',fraud:'Credential phishing (KYC update)',col:'#b5521b'},'F-15':{n:'TaskEarn kit',type:'Fake job/recruitment website',fraud:'Task-based job scam',col:'#6b3fb3'}};
+const TYPES=['Phishing website','Fake website','Impersonation website','Fake government website','Fake banking/financial website','Fake investment/trading website','Fake loan website','Fake job/recruitment website','Fake e-commerce/shopping website','Fake customer-care/support website','Fake service-provider website','Fake social-media/login page','Malware/malicious download website','Scam/fraud landing page','Gambling/betting-related website','Illegal content website','Fraudulent payment website','Cryptocurrency/virtual-asset scam website','Other cyber-fraud website','Suspicious website – category undetermined','Benign/legitimate website'];
+const D=(o)=>Object.assign({fam:'',status:'New',bl:'Not Found',age:0,ip:'',asn:'',ns:'',upi:'',payee:'',pay:'None shown',gw:'Not identified',flags:[],conf:.8,access:'Captured',ver:'Pending',action:'',hosting:'',registrar:'Sample Registrar Pvt Ltd',kit:0,prior:0,redir:[]},o);
+const SITES=[
+D({id:'W-001',cid:'SAMPLE-0412',url:'growfast-trade.example/register',final:'pay.growfast-trade.example/checkout',redir:['302 growfast-trade.example/register','200 pay.growfast-trade.example/checkout'],fam:'F-07',status:'Previously Reported',bl:'Reported',age:9,ip:'203.0.113.24',asn:'AS64500',ns:'ns1.fastdns-sample.example',hosting:'Sample Cloud Hosting',upi:'trader.k91@upi',payee:'R Kumar',pay:'UPI QR',flags:['d1','d2','d3','c1','c2','p1','p2','p3','i2','i4'],conf:.86,kit:97,prior:3,time:'09:02'}),
+D({id:'W-002',cid:'SAMPLE-0415',url:'growfast-trades.example',final:'growfast-trades.example',fam:'F-07',status:'Blacklisted',bl:'Confirmed Blacklisted',age:14,ip:'203.0.113.24',asn:'AS64500',ns:'ns1.fastdns-sample.example',hosting:'Sample Cloud Hosting',upi:'trader.k91@upi',payee:'R Kumar',pay:'UPI QR',flags:['d1','d2','d3','c1','p1','p2','i1','i2','i3','i4'],conf:.91,ver:'Confirmed',action:'Notice',kit:95,prior:3,time:'09:03'}),
+D({id:'W-003',cid:'SAMPLE-0421',url:'gf-invest-pro.example/vip',final:'gf-invest-pro.example/vip',fam:'F-07',age:4,ip:'203.0.113.25',asn:'AS64500',ns:'ns1.fastdns-sample.example',hosting:'Sample Cloud Hosting',upi:'trader.k91@upi',payee:'R Kumar',pay:'UPI QR',flags:['d1','d2','c1','c2','p1','p2','p3','i2','i3','i4'],conf:.84,kit:91,prior:3,time:'09:04'}),
+D({id:'W-004',cid:'SAMPLE-0433',url:'quickgain-app.example',final:'quickgain-app.example/deposit',redir:['301 quickgain-app.example','200 quickgain-app.example/deposit'],fam:'F-07',bl:'Unknown',age:6,ip:'203.0.113.25',asn:'AS64500',ns:'ns1.fastdns-sample.example',hosting:'Sample Cloud Hosting',upi:'rk.pay22@upi',payee:'Rakesh',pay:'UPI QR',flags:['d1','d2','c1','p1','p3','i3','i4'],conf:.77,kit:88,time:'09:05'}),
+D({id:'W-005',cid:'SAMPLE-0402',url:'instaloan-now.example/apply',final:'instaloan-now.example/fee',redir:['302 instaloan-now.example/apply','200 instaloan-now.example/fee'],fam:'F-12',status:'Previously Actioned',bl:'Reported',age:21,ip:'198.51.100.7',asn:'AS64501',ns:'ns2.cheaphost-sample.example',hosting:'Budget VPS Sample',upi:'loanhelp.desk@upi',payee:'Loan Help Desk',pay:'UPI ID (text)',flags:['d1','d2','c2','c5','p1','i2','i4'],conf:.81,ver:'Confirmed',action:'Block',kit:93,prior:4,time:'09:06'}),
+D({id:'W-006',cid:'SAMPLE-0418',url:'loan-turant.example',final:'loan-turant.example',fam:'F-12',status:'Under Monitoring',bl:'Suspected',age:33,ip:'198.51.100.7',asn:'AS64501',ns:'ns2.cheaphost-sample.example',hosting:'Budget VPS Sample',upi:'loanhelp.desk@upi',payee:'Loan Help Desk',pay:'UPI ID (text)',flags:['d2','c2','c5','p1','p3','i2','i3','i4'],conf:.79,kit:90,prior:4,time:'09:07'}),
+D({id:'W-007',cid:'SAMPLE-0427',url:'easyloan-kyc.example',final:'easyloan-kyc.example',fam:'F-12',age:3,ip:'198.51.100.9',asn:'AS64501',ns:'ns2.cheaphost-sample.example',hosting:'Budget VPS Sample',upi:'loanhelp.desk@upi',payee:'Loan Help Desk',pay:'UPI ID (text)',flags:['d1','d2','c5','p1','i2','i4'],conf:.74,kit:86,prior:4,time:'09:08'}),
+D({id:'W-008',cid:'SAMPLE-0409',url:'kyc-update-portal.example/login',final:'kyc-update-portal.example/login',fam:'F-03',status:'Blacklisted',bl:'Confirmed Blacklisted',age:2,ip:'192.0.2.44',asn:'AS64502',ns:'ns1.parkdns-sample.example',hosting:'Offshore Host Sample',flags:['d1','d2','d3','d4','c3','c4','c5','i1','i4'],conf:.93,kit:96,time:'09:09'}),
+D({id:'W-009',cid:'SAMPLE-0430',url:'parcel-redelivery.example',final:'parcel-redelivery.example/verify',redir:['302 parcel-redelivery.example','200 parcel-redelivery.example/verify'],fam:'F-03',bl:'Unknown',age:1,ip:'192.0.2.44',asn:'AS64502',ns:'ns1.parkdns-sample.example',hosting:'Offshore Host Sample',flags:['d1','d2','d3','c3','c4','c5','i3','i4'],conf:.88,kit:94,time:'09:10'}),
+D({id:'W-010',cid:'SAMPLE-0436',url:'taskearn-daily.example',final:'taskearn-daily.example/vip',fam:'F-15',age:11,ip:'203.0.113.80',asn:'AS64500',ns:'ns1.fastdns-sample.example',hosting:'Sample Cloud Hosting',upi:'earn.wallet88@upi',payee:'S Traders',pay:'UPI ID (text), USDT',flags:['d1','d2','c1','c2','p1','p2','p4','i4'],conf:.8,kit:89,time:'09:11'}),
+D({id:'W-011',cid:'SAMPLE-0438',url:'t.me/taskearn_daily_sample',final:'t.me/taskearn_daily_sample',fam:'F-15',access:'Login required',flags:['i2'],conf:.55,prior:2,time:'09:11'}),
+D({id:'W-012',cid:'SAMPLE-0440',url:'instagram.com/growfast.signals.sample',final:'instagram.com/growfast.signals.sample',fam:'F-07',access:'Private profile',flags:['i2'],conf:.6,prior:3,time:'09:12'}),
+D({id:'W-013',cid:'SAMPLE-0443',url:'facebook.com/growfast.official.sample',final:'facebook.com/growfast.official.sample',fam:'F-07',access:'Account suspended',status:'Previously Reported',flags:['i2'],conf:.58,prior:3,time:'09:12'}),
+D({id:'W-014',cid:'SAMPLE-0411',url:'mega-festive-sale.example',final:'mega-festive-sale.example',access:'Timeout',bl:'Unknown',age:5,flags:['d1','d2'],conf:.4,time:'09:13'}),
+D({id:'W-015',cid:'SAMPLE-0414',url:'old-lottery-win.example',final:'old-lottery-win.example',access:'DNS resolution failure',status:'Previously Actioned',bl:'Reported',flags:['i1'],conf:.45,time:'09:13'}),
+D({id:'W-016',cid:'SAMPLE-0420',url:'india.gov.in',final:'www.india.gov.in',access:'Skipped (whitelisted)',status:'Whitelisted or Benign',bl:'Not Found',flags:[],conf:.97,ver:'Confirmed',action:'Other',time:'09:14'})];
+SITES.forEach(s=>{s.dom=s.url.split('/')[0];if(!s.fam)s.type='Suspicious website – category undetermined';else s.type=FAM[s.fam].type;if(s.status==='Whitelisted or Benign')s.type='Benign/legitimate website';s.fraud=s.fam?FAM[s.fam].fraud:(s.status==='Whitelisted or Benign'?'None':'Undetermined');s.verType=s.type});
+let TH={M:25,H:50,C:75};
+const captured=s=>s.access==='Captured';
+function score(s){
+const groups=['Domain','Intelligence'];if(captured(s)){groups.push('Content');if(s.pay!=='None shown')groups.push('Payment')}
+const app=RULES.filter(r=>groups.includes(r.g)),max=app.reduce((a,r)=>a+r.w,0),hit=s.flags.filter(f=>groups.includes(RW[f].g)),sum=hit.reduce((a,f)=>a+RW[f].w,0);
+const pct=max?Math.round(sum/max*100):0;
+const pr=RULES.filter(r=>r.g==='Payment'),pApp=groups.includes('Payment'),pHit=s.flags.filter(f=>f.startsWith('p')),pMax=pr.reduce((a,r)=>a+r.w,0),pSum=pHit.reduce((a,f)=>a+RW[f].w,0);
+let lv=s.status==='Whitelisted or Benign'?'None':pct>=TH.C?'Critical':pct>=TH.H?'High':pct>=TH.M?'Medium':'Low';
+return{pct,lv,n:hit.length,crit:app.length,sum,max,pn:pApp?pHit.length:0,pp:pApp&&pMax?Math.round(pSum/pMax*100):0,pApp}}
+const AUD=[];
+function audit(t){AUD.unshift([clock(),t]);const a=$('audit');if(a)a.innerHTML=AUD.slice(0,40).map(x=>'<div><span class="t">'+x[0]+'</span>'+esc(x[1])+'</div>').join('')}
+function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function clock(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+
+const TITLES={overview:"Today's run",sites:'Websites and handles',families:'Kit families',warning:'Early warning',monitor:'Periodic monitoring',rules:'Rules and weights'};
+function go(v){if(!TITLES[v])v='overview';document.querySelectorAll('.view').forEach(x=>x.hidden=x.id!=='v-'+v);document.querySelectorAll('#nav button').forEach(b=>b.toggleAttribute('aria-current',b.dataset.v===v)&&b.setAttribute('aria-current','page'));document.querySelectorAll('#nav button').forEach(b=>{if(b.dataset.v!==v)b.removeAttribute('aria-current')});$('vTitle').textContent=TITLES[v];if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);if(v==='families')drawGraph()}
+$('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)});
+addEventListener('hashchange',()=>go(location.hash.slice(1)));
+
+const ST=[['Ingest','(a)'],['Extract','(b)'],['Correlate','(c)(f)'],['Capture','(d)(n)'],['Enrich','(e)(m)'],['Payments','(g)(h)'],['Score','(i)(j)(k)'],['Officer','(l)'],['Notice','(o)'],['Monitor','(p)']];
+$('route').innerHTML=ST.map((s,k)=>'<div class="stn done'+(k===7?' gate':'')+'" id="stn'+k+'"><b>'+s[0]+'</b>'+s[1]+'</div>').join('');
+const LOG=[[0,'Loaded NCRP_daily_export_28-01-2027.xlsx: 50 rows, 0 rejected'],[0,'Reading Crime Additional Information and suspect details fields'],[1,'Row 7: 2 URLs, 1 Telegram channel, 1 UPI ID'],[1,'Row 19: 1 Instagram handle, 1 WhatsApp number'],[1,'143 indicators extracted, 16 unique websites and handles after de-duplication'],[2,'growfast-trades.example: Confirmed Blacklisted (authorised feed)'],[2,'trader.k91@upi seen in 3 earlier complaints'],[3,'Capturing 15 URLs in isolated browser (india.gov.in skipped: whitelisted)'],[3,'kyc-update-portal.example: screenshot stored, SHA-256 recorded'],[3,'instagram.com/growfast.signals.sample: Private profile',1],[3,'mega-festive-sale.example: Timeout after 30 s',1],[3,'old-lottery-win.example: DNS resolution failure',1],[4,'RDAP and DNS collected for 11 domains; 3 infrastructure clusters'],[5,'Decoded 4 UPI QR codes; payee name mismatch on 3 sites'],[6,'Kit DNA: 10 captured sites match 4 known families'],[6,'Scored 16 records; local LLM classified website and fraud type'],[7,'Queue ready for officer verification'],[9,'Domains added to the monitoring schedule']];
+function renderLog(k){$('log').innerHTML=LOG.slice(0,k).map(l=>'<div><span class="t">09:'+String(1+LOG.indexOf(l)).padStart(2,'0')+'</span><span class="'+(l[2]?'r':'')+'">'+esc(l[1])+'</span></div>').join('');$('log').scrollTop=1e6}
+function kpis(){const sc=SITES.map(score);const hi=sc.filter(x=>x.lv==='High'||x.lv==='Critical').length,pend=SITES.filter(s=>s.ver==='Pending').length,fail=SITES.filter(s=>!captured(s)&&!s.access.startsWith('Skipped')).length;
+$('kpis').innerHTML=[['Complaints read',50],['Indicators extracted',143],['Websites and handles',SITES.length],['Captured with evidence',SITES.filter(captured).length],['Could not open',fail],['Kit families matched',4],['High or Critical',hi],['Awaiting officer',pend]].map(k=>'<div class="kpi"><span>'+k[0]+'</span><b>'+k[1]+'</b></div>').join('');
+$('ctPending').textContent=pend;
+$('ovQueue').innerHTML=SITES.filter(s=>s.ver==='Pending').map(s=>[s,score(s)]).sort((a,b)=>b[1].pct-a[1].pct).slice(0,7).map(([s,c])=>'<tr style="cursor:pointer" data-id="'+s.id+'"><td>'+esc(s.dom)+'</td><td><span class="pill L-'+c.lv+'">'+c.lv+' '+c.pct+'%</span></td><td>'+(s.fam||'None')+'</td></tr>').join('')}
+$('ovQueue').addEventListener('click',e=>{const r=e.target.closest('tr');if(r){sel=r.dataset.id;go('sites');renderSites()}});
+let running=false;
+$('runBtn').addEventListener('click',()=>{if(running)return;running=true;$('runBtn').disabled=true;let k=0;ST.forEach((s,i)=>$('stn'+i).className='stn'+(i===7?' gate':''));$('prog').style.width='0%';$('runState').textContent='Running…';renderLog(0);
+const step=()=>{if(k>=LOG.length){ST.forEach((s,i)=>$('stn'+i).className='stn done'+(i===7?' gate':''));running=false;$('runBtn').disabled=false;$('runState').textContent='Completed '+clock();audit('Daily run completed: 50 complaints, 16 records');return}
+const st=LOG[k][0];ST.forEach((s,i)=>$('stn'+i).className='stn'+(i<st?' done':i===st?' act':'')+(i===7?' gate':''));k++;renderLog(k);$('prog').style.width=Math.round(k/LOG.length*100)+'%';setTimeout(step,520)};step()});
+
+let sel='W-001',tab='evidence';
+function rowsF(){const q=$('q').value.trim().toLowerCase(),l=$('fLevel').value,v=$('fVer').value;return SITES.filter(s=>{const c=score(s);return(!q||[s.url,s.upi,s.cid,s.ip].join(' ').toLowerCase().includes(q))&&(!l||c.lv===l)&&(!v||s.ver===v)})}
+function renderSites(){const rs=rowsF();$('siteTable').tBodies[0].innerHTML=rs.map(s=>{const c=score(s);return'<tr data-id="'+s.id+'" class="'+(s.id===sel?'sel':'')+'"><td><b>'+esc(s.dom)+'</b><br><span style="font-size:12px;color:var(--soft)">'+s.cid+(s.fam?' · '+s.fam:'')+(captured(s)?'':' · '+esc(s.access))+'</span></td><td><span class="tag">'+s.status+'</span></td><td class="num">'+c.n+' / '+c.crit+'</td><td><span class="pill L-'+c.lv+'">'+(c.lv==='None'?'None':c.lv+' '+c.pct+'%')+'</span></td><td>'+s.ver+'</td></tr>'}).join('')||'<tr><td colspan="5" style="color:var(--soft)">No websites match these filters.</td></tr>';renderDetail();kpis()}
+['q','fLevel','fVer'].forEach(i=>$(i).addEventListener('input',renderSites));
+$('siteTable').addEventListener('click',e=>{const r=e.target.closest('tr[data-id]');if(r){sel=r.dataset.id;renderSites()}});
+const HASH={};
+function sha256js(str){const K=[],H=[];let n=2,c=0;const isP=x=>{for(let i=2;i*i<=x;i++)if(x%i===0)return false;return true};const fr=x=>((x-Math.floor(x))*4294967296)|0;while(c<64){if(isP(n)){if(c<8)H[c]=fr(n**(1/2));K[c]=fr(n**(1/3));c++}n++}
+const b=new TextEncoder().encode(str),l=b.length,w=[],m=new Uint8Array(((l+9+63)>>6)<<6);m.set(b);m[l]=128;const bits=l*8;m[m.length-4]=bits>>>24;m[m.length-3]=bits>>>16&255;m[m.length-2]=bits>>>8&255;m[m.length-1]=bits&255;
+const r=(x,y)=>(x>>>y)|(x<<(32-y));for(let o=0;o<m.length;o+=64){for(let i=0;i<16;i++)w[i]=(m[o+i*4]<<24)|(m[o+i*4+1]<<16)|(m[o+i*4+2]<<8)|m[o+i*4+3];for(let i=16;i<64;i++){const a=w[i-15],d=w[i-2];w[i]=(w[i-16]+(r(a,7)^r(a,18)^(a>>>3))+w[i-7]+(r(d,17)^r(d,19)^(d>>>10)))|0}
+let[A,B,C,E,F2,G,Hh,I]=H;let Dd=E;let a=A,bb=B,cc=C,dd=H[3],e=H[4],f=H[5],g=H[6],h=H[7];for(let i=0;i<64;i++){const t1=(h+(r(e,6)^r(e,11)^r(e,25))+((e&f)^(~e&g))+K[i]+w[i])|0,t2=((r(a,2)^r(a,13)^r(a,22))+((a&bb)^(a&cc)^(bb&cc)))|0;h=g;g=f;f=e;e=(dd+t1)|0;dd=cc;cc=bb;bb=a;a=(t1+t2)|0}
+H[0]=(H[0]+a)|0;H[1]=(H[1]+bb)|0;H[2]=(H[2]+cc)|0;H[3]=(H[3]+dd)|0;H[4]=(H[4]+e)|0;H[5]=(H[5]+f)|0;H[6]=(H[6]+g)|0;H[7]=(H[7]+h)|0}
+return H.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('')}
+async function sha(s){if(globalThis.crypto&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}return sha256js(s)}
+function qr(seed,col){let s=seed;const r=()=>(s=s*16807%2147483647)/2147483647;let h='<svg width="84" height="84" viewBox="0 0 21 21" aria-hidden="true"><rect width="21" height="21" fill="#fff"/>';for(let y=0;y<21;y++)for(let x=0;x<21;x++){const f=(x<7&&y<7)||(x>13&&y<7)||(x<7&&y>13);if(f)continue;if(r()>.52)h+='<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="#111"/>'}[[0,0],[14,0],[0,14]].forEach(([a,b])=>{h+='<rect x="'+a+'" y="'+b+'" width="7" height="7" fill="#111"/><rect x="'+(a+1)+'" y="'+(b+1)+'" width="5" height="5" fill="#fff"/><rect x="'+(a+2)+'" y="'+(b+2)+'" width="3" height="3" fill="'+(col||'#111')+'"/>'});return h+'</svg>'}
+function shot(s){const f=FAM[s.fam],c=f?f.col:'#555';const seed=[...s.id].reduce((a,ch)=>a+ch.charCodeAt(0),7)*97;
+const P={'F-07':['GrowFast Trade','Earn up to 3% daily, guaranteed','SEBI registered* · 24×7 withdrawals','Start with ₹5,000','Scan to deposit'],'F-12':['QuickLoan','Instant loan ₹50,000 in 5 minutes','No CIBIL check · Pay processing fee to activate','Pay ₹499 fee','Pay fee here'],'F-03':['ParcelCare Delivery','Your parcel is on hold','Update KYC within 24 hours to avoid return','',''],'F-15':['TaskEarn','Like videos, earn ₹200 per task','Recharge VIP level to unlock tasks','Recharge now','Pay UPI or USDT']}[s.fam]||['Site','','','',''];
+let right=s.pay!=='None shown'?'<div class="qr">'+qr(seed,c)+'<br>'+P[4]+'<br>'+esc(s.upi)+'</div>':'<div></div>';
+let body='<div><h4>'+P[1]+'</h4><div>'+P[2]+'</div>'+(s.fam==='F-03'?'<div class="fld">Mobile number</div><div class="fld">Card number</div><div class="fld">OTP</div>':'<span class="cta" style="background:'+c+'">'+P[3]+'</span>')+'</div>';
+return'<div class="shot"><div class="chrome"><i></i><i></i><i></i><span class="mono">https://'+esc(s.final)+'</span></div><div class="page"><div class="ph" style="background:'+c+'">'+P[0]+'</div>'+body+right+'</div></div>'}
+function renderDetail(){const s=SITES.find(x=>x.id===sel);if(!s){$('detail').innerHTML='';return}const c=score(s);
+const tabs=[['evidence','Evidence'],['intel','Domain & blacklist'],['payment','Payment'],['flags','Red flags'],['verify','Verify & notice']];
+let h='<div class="dhead"><div><h2>'+esc(s.dom)+'</h2><div class="sub">'+s.cid+' · '+esc(s.status)+(s.fam?' · '+s.fam+' '+FAM[s.fam].n:'')+'</div></div><span class="pill L-'+c.lv+'">'+(c.lv==='None'?'Benign':c.lv+' '+c.pct+'%')+'</span></div>';
+h+='<div class="tabs" role="tablist">'+tabs.map(t=>'<button role="tab" data-t="'+t[0]+'" aria-selected="'+(tab===t[0])+'">'+t[1]+'</button>').join('')+'</div><div id="tabBody">';
+if(tab==='evidence'){
+if(captured(s))h+=shot(s)+'<div class="hash">Screenshot SHA-256 <span class="mono" id="hsh">computing…</span></div>';else h+='<div class="fail"><b>'+esc(s.access)+'</b>No screenshot. The attempt and its reason are kept as evidence.</div>';
+h+='<div class="kv" style="margin-top:10px"><span>Extracted URL</span><span class="mono">'+esc(s.url)+'</span><span>Final URL</span><span class="mono">'+esc(s.final)+'</span><span>Redirects</span><span class="mono">'+(s.redir.length?s.redir.map(esc).join('<br>'):'None')+'</span><span>HTTP status</span><span>'+(captured(s)?'200 OK, HTTPS':esc(s.access))+'</span><span>Accessed</span><span>28 Jan 2027, '+s.time+' IST</span><span>Page elements</span><span>'+(captured(s)?(s.fam==='F-03'?'Login form, card and OTP fields':'Payment page, contact number, claims of returns'):'Not available')+'</span><span>Kit DNA</span><span>'+(s.kit?s.kit+'% match to '+s.fam+' (layout, favicon, scripts, form fields)':'No family match')+'</span></div>'}
+if(tab==='intel'){h+='<div class="kv"><span>Correlation status</span><span><b>'+esc(s.status)+'</b></span><span>Blacklist</span><span>'+esc(s.bl)+(s.bl==='Confirmed Blacklisted'?' · Authorised feed 1 (sample), 26 Jan 2027, phishing, high reliability':'')+'</span><span>Registrar</span><span>'+(s.age?esc(s.registrar):'Not applicable')+'</span><span>Created / expires</span><span>'+(s.age?s.age+' days before capture / in 1 year':'Not available')+'</span><span>Domain status</span><span>'+(s.age?'clientTransferProhibited':'Not available')+'</span><span>Abuse contact</span><span>'+(s.age?'abuse@registrar-sample.example':'Platform grievance officer')+'</span><span>Nameservers</span><span class="mono">'+(s.ns||'Not available')+'</span><span>MX</span><span class="mono">'+(s.age?'mx.'+esc(s.dom):'Not available')+'</span><span>Resolved IP</span><span class="mono">'+(s.ip||'Not available')+'</span><span>Hosting / ASN</span><span>'+(s.hosting?esc(s.hosting)+' / '+s.asn:'Not available')+'</span><span>CDN / proxy</span><span>'+(s.ip?'None detected':'Not available')+'</span><span>SSL certificate</span><span>'+(s.age?'Free DV certificate, issued '+Math.max(0,s.age-1)+' days ago, valid 90 days':'Not available')+'</span><span>Related domains</span><span>'+(s.fam?SITES.filter(x=>x.fam===s.fam&&x.id!==s.id&&x.ip).map(x=>esc(x.dom)).join(', ')||'None':'None')+'</span></div>'}
+if(tab==='payment'){if(!c.pApp)h+='<p style="color:var(--soft)">No payment mechanism visible'+(captured(s)?' on this page.':' because the page could not be opened.')+'</p>';else h+='<div class="kv"><span>Payment mode</span><span>'+esc(s.pay)+'</span><span>Payment gateway</span><span>'+esc(s.gw)+'</span><span>Gateway domain</span><span>Not available</span><span>Beneficiary information</span><span>'+(s.payee?'Visible: '+esc(s.payee)+' · '+esc(s.upi):'Not visible')+'</span><span>Decoded QR</span><span class="mono">'+(s.pay.includes('QR')?'upi://pay?pa='+esc(s.upi)+'&amp;pn='+esc(s.payee):'No QR; UPI ID shown as text')+'</span><span>Anonymous payment</span><span>'+(s.flags.includes('p4')||s.flags.includes('p5')?'Yes':'No')+'</span><span>Suspicious payment</span><span>'+(c.pn?'Yes':'No')+'</span><span>Illegal/unauthorised gateway</span><span>Requires verification</span><span>Payment red flags</span><span>'+c.pn+'</span><span>Payment risk</span><span><b>'+c.pp+'%</b></span><span>Other sites, same payee</span><span>'+(s.upi?SITES.filter(x=>x.upi===s.upi&&x.id!==s.id).map(x=>esc(x.dom)).join(', ')||'None':'None')+'</span></div>'}
+if(tab==='flags'){h+='<div class="score"><span class="big">'+c.pct+'%</span><span>'+c.n+' red flags of '+c.crit+' applicable criteria<br>Weighted score '+c.sum+' of '+c.max+' · <span class="pill L-'+c.lv+'">'+c.lv+'</span></span></div>';
+h+=s.flags.map(f=>'<div class="flag"><div>'+esc(RW[f].t)+' <span class="tag">'+RW[f].g+' · '+RW[f].w+'</span><small>'+esc(REASON[f](s))+'</small></div><label><input type="checkbox" data-cf="'+f+'"'+((s.cf||[]).includes(f)?' checked':'')+'> Confirmed</label></div>').join('')||'<p style="color:var(--soft)">No red flags.</p>'}
+if(tab==='verify'){h+='<div class="kv"><span>AI website type</span><span>'+esc(s.type)+'</span><span>AI fraud type</span><span>'+esc(s.fraud)+'</span><span>AI confidence</span><span>'+s.conf.toFixed(2)+'</span><span>Recommended action</span><span>'+(c.lv==='Critical'||c.lv==='High'?'Notice':c.lv==='Medium'?'Verify':c.lv==='None'?'Other':'Monitor')+'</span><span>Verification</span><span><b>'+s.ver+'</b>'+(s.verType!==s.type?' · changed to '+esc(s.verType):'')+'</span></div>';
+h+='<div class="actions"><select id="typeSel" aria-label="Category">'+TYPES.map(t=>'<option'+(t===s.verType?' selected':'')+'>'+t+'</option>').join('')+'</select><textarea id="remarks" placeholder="Remarks for the record">'+esc(s.remarks||'')+'</textarea>';
+h+='<button class="btn pri" data-a="Confirmed">Accept classification</button><button class="btn" data-a="Rejected">Reject</button><button class="btn" data-a="Further">Requires further examination</button><button class="btn" data-a="Benign">Benign / false positive</button></div>';
+h+='<div class="actions"><button class="btn red" id="noticeBtn"'+(s.ver==='Confirmed'&&s.status!=='Whitelisted or Benign'?'':' disabled')+'>Draft Section 79(3)(b) notice</button></div><p class="verline" style="color:var(--soft)">'+(s.ver==='Confirmed'?'Verified. The notice uses the confirmed category and evidence.':'The notice unlocks after an officer accepts the classification.')+'</p>'}
+h+='</div>';$('detail').innerHTML=h;
+if(tab==='evidence'&&captured(s)){const k='shot|'+s.final+'|'+s.time;(HASH[k]?Promise.resolve(HASH[k]):sha(k)).then(v=>{HASH[k]=v;const e=$('hsh');if(e)e.textContent=v})}}
+$('detail').addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t){tab=t.dataset.t;renderDetail();return}
+const a=e.target.closest('[data-a]'),s=SITES.find(x=>x.id===sel);if(a&&s){s.verType=$('typeSel').value;s.remarks=$('remarks').value;const m=a.dataset.a;
+if(m==='Confirmed'){s.ver='Confirmed';s.status=s.status==='New'?'Under Monitoring':s.status;toast('Classification confirmed for '+s.dom)}else if(m==='Rejected'){s.ver='Rejected';toast('Classification rejected')}else if(m==='Further'){s.ver='Pending';s.remarks=(s.remarks?s.remarks+' ':'')+'[Requires Further Examination]';toast('Marked: requires further examination')}else{s.ver='Confirmed';s.status='Whitelisted or Benign';s.verType='Benign/legitimate website';toast('Marked benign / false positive')}
+audit('Officer set '+s.dom+' to '+s.ver+' ('+s.verType+')');renderSites();return}
+if(e.target.id==='noticeBtn'&&s)openNotice([s])});
+$('detail').addEventListener('change',e=>{const f=e.target.dataset.cf,s=SITES.find(x=>x.id===sel);if(f&&s){s.cf=s.cf||[];e.target.checked?s.cf.push(f):s.cf=s.cf.filter(x=>x!==f);audit('Red flag '+f+' '+(e.target.checked?'confirmed':'unconfirmed')+' on '+s.dom)}});
+function openNotice(list){const s=list[0],fam=s.fam?FAM[s.fam]:null;
+const urls=list.map(x=>'  • https://'+x.url+'  (complaint '+x.cid+')').join('\n');
+const ev=list.map(x=>'  • '+x.dom+': screenshot SHA-256 '+(HASH['shot|'+x.final+'|'+x.time]||'(recorded in case file)')).join('\n');
+$('mTitle').textContent=list.length>1?'Draft notice pack · '+s.fam:'Draft notice · '+s.dom;
+$('mBody').textContent='DRAFT FOR OFFICER REVIEW. NOT ISSUED.\n\nCyber Crime Wing, Tamil Nadu Police\nRef: VAER/'+s.cid+'   Date: 28 Jan 2027\n\nTo: '+(s.age?'Abuse desk, '+s.registrar+' (abuse@registrar-sample.example)':'Grievance officer of the platform')+'\nCopy: '+(s.hosting||'Hosting provider')+'\n\nSubject: Notice under Section 79(3)(b) of the Information Technology Act, 2000\n\nIt has come to the notice of this office that the following '+(list.length>1?'resources, which share one operation (kit family '+s.fam+'), are':'resource is')+' being used for '+(fam?fam.fraud.toLowerCase():'cyber fraud')+', classified after verification as "'+s.verType+'":\n\n'+urls+'\n\nYou are requested to remove or disable access to the above expeditiously and to preserve related records.\n\nEvidence held by this office:\n'+ev+'\n  • Captured 28 Jan 2027 between '+list.at(0).time+' and '+list.at(-1).time+' IST\n\nVerified by: Duty officer, Cyber Patrolling\n';
+$('modal').hidden=false;$('mClose').focus();audit('Notice drafted for '+list.map(x=>x.dom).join(', '))}
+$('mClose').addEventListener('click',()=>$('modal').hidden=true);
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')$('modal').hidden=true});
+addEventListener('keydown',e=>{if(e.key==='Escape')$('modal').hidden=true});
+$('mDocx').addEventListener('click',()=>toast('Prototype: file export is simulated in this demo'));
+$('mPdf').addEventListener('click',()=>toast('Prototype: file export is simulated in this demo'));
+$('mCopy').addEventListener('click',()=>{navigator.clipboard.writeText($('mBody').textContent).then(()=>toast('Notice text copied'),()=>toast('Copy not allowed here'))});
+$('csvBtn').addEventListener('click',()=>{const hd=['Complaint ID','URL','Final URL','Domain','Website Type','Fraud Type','Blacklist Status','Domain Age','Hosting/IP','Payment Mode','Payment Red Flags','Website Red Flags','Red-Flag Percentage','Risk Level','AI Confidence','Evidence Available','Human Verification','Action Recommended'];
+const rows=SITES.map(s=>{const c=score(s);return[s.cid,s.url,s.final,s.dom,s.verType,s.fraud,s.bl,s.age?s.age+' days':'',s.ip,s.pay,c.pn,c.n,c.pct+'%',c.lv,s.conf,captured(s)?'Yes':'No',s.ver,s.action||'']});
+const csv=[hd,...rows].map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');navigator.clipboard.writeText(csv).then(()=>toast('CSV of '+rows.length+' records copied'),()=>toast('Copy not allowed here'))});
+
+let famSel='F-07';
+function famList(){$('famList').innerHTML=Object.entries(FAM).map(([k,f])=>{const ss=SITES.filter(s=>s.fam===k);return'<button data-f="'+k+'" aria-pressed="'+(k===famSel)+'"><b>'+k+' · '+f.n+'</b><span>'+ss.length+' websites and handles · '+f.type+'</span></button>'}).join('')}
+$('famList').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){famSel=b.dataset.f;famList();drawGraph()}});
+function famNodes(){const ss=SITES.filter(s=>s.fam===famSel),sh={};const add=(k,kind,s)=>{if(!k)return;(sh[kind+'|'+k]=sh[kind+'|'+k]||{k,kind,sites:[]}).sites.push(s)};ss.forEach(s=>{add(s.upi,'UPI ID',s);add(s.ip,'Hosting IP',s);add(s.ns,'Nameserver',s)});return{ss,shared:Object.values(sh).filter(x=>x.sites.length>1).sort((a,b)=>b.sites.length-a.sites.length)}}
+function drawGraph(){const s=$('gsvg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;const{ss,shared}=famNodes();const cx=W/2,cy=H/2,R1=Math.min(W,H)*.36,R0=Math.min(W,H)*.15;const narrow=W<520;
+const pos={};ss.forEach((x,i)=>{const a=-Math.PI/2+i*2*Math.PI/ss.length;pos[x.id]={x:cx+Math.cos(a)*R1*(W>H?1.25:1),y:cy+Math.sin(a)*R1}});
+const sp=shared.map((n,i)=>{const a=-Math.PI/2+(i+.5)*2*Math.PI/Math.max(shared.length,1);return{n,x:cx+Math.cos(a)*R0,y:cy+Math.sin(a)*R0}});
+let h='';sp.forEach(p=>p.n.sites.forEach(x=>{const q=pos[x.id];h+='<line x1="'+p.x+'" y1="'+p.y+'" x2="'+q.x+'" y2="'+q.y+'" stroke="var(--rule)" stroke-width="1.5"/>'}));
+const kc={'UPI ID':'var(--red)','Hosting IP':'var(--slate)','Nameserver':'var(--soft)'};
+sp.forEach(p=>{const r=8+p.n.sites.length*3;h+='<circle cx="'+p.x+'" cy="'+p.y+'" r="'+r+'" fill="'+kc[p.n.kind]+'"/><text x="'+p.x+'" y="'+(p.y+r+15)+'" text-anchor="middle" font-size="12" fill="var(--ink)">'+esc(narrow?p.n.kind:p.n.k)+'</text>'});
+ss.forEach(x=>{const q=pos[x.id],c=score(x);const ok=captured(x);h+='<rect x="'+(q.x-7)+'" y="'+(q.y-7)+'" width="14" height="14" rx="3" fill="'+(ok?FAM[famSel].col:'var(--bg)')+'" stroke="'+FAM[famSel].col+'" stroke-width="2"/><text x="'+q.x+'" y="'+(q.y+(q.y<cy?-14:24))+'" text-anchor="middle" font-size="12" fill="var(--ink)">'+esc(narrow?x.dom.slice(0,16):x.dom)+'</text>'});
+h+='<g font-size="12"><rect x="12" y="12" width="10" height="10" rx="2" fill="'+FAM[famSel].col+'"/><text x="28" y="21" fill="var(--soft)">Website or handle (hollow: could not open)</text><circle cx="17" cy="37" r="5" fill="var(--red)"/><text x="28" y="41" fill="var(--soft)">UPI ID</text><circle cx="17" cy="55" r="5" fill="var(--slate)"/><text x="28" y="59" fill="var(--soft)">Hosting IP</text><circle cx="17" cy="73" r="5" fill="var(--soft)"/><text x="28" y="77" fill="var(--soft)">Nameserver</text></g>';
+s.innerHTML=h;
+const act={'UPI ID':'Ask the bank to freeze; request KYC of holder','Hosting IP':'Notice to hosting provider','Nameserver':'Notice to DNS provider'};
+$('chokeBody').innerHTML=shared.map(n=>'<tr><td class="mono">'+esc(n.k)+'</td><td>'+n.kind+'</td><td class="num">'+n.sites.length+'</td><td>'+act[n.kind]+'</td></tr>').join('')||'<tr><td colspan="4" style="color:var(--soft)">No shared elements yet.</td></tr>'}
+const roG=new ResizeObserver(()=>drawGraph());roG.observe($('gfig'));
+$('packBtn').addEventListener('click',()=>{const ss=SITES.filter(s=>s.fam===famSel&&captured(s));const unv=ss.filter(s=>s.ver!=='Confirmed');if(unv.length){toast(unv.length+' sites in '+famSel+' still need officer verification first');return}openNotice(ss)});
+
+const POOL=[['mail.citybakery-sample.example',0],['growfastpro-app.example','F-07',92],['shop.handloom-sample.example',0],['quickloan-turant.example','F-12',89],['api.weatherkit-sample.example',0],['kyc-parcel-update.example','F-03',95],['blog.travelnotes-sample.example',0],['taskearn-vip.example','F-15',87],['portal.school-sample.example',0],['growfast-signals.example','F-07',90],['cdn.photoapp-sample.example',0],['instaloan-kyc.example','F-12',84]];
+const ISS=['Let’s Encrypt R11','Sectigo DV','ZeroSSL ECC','Google Trust Services'];
+let fi=0,hits=0,feedOn=true;
+function addFeed(){const p=POOL[fi%POOL.length];fi++;const row=document.createElement('tr');const hit=!!p[1];if(hit)hits++;row.className=hit?'hit':'';
+row.innerHTML='<td class="num">'+clock()+'</td><td class="mono">'+esc(p[0])+'</td><td>'+ISS[fi%ISS.length]+'</td><td>'+(hit?'<b>'+p[1]+'</b> · '+p[2]+'% name and kit':'No match')+'</td><td>'+(hit?'Captured, added to Websites as New':'Ignored')+'</td>';
+const b=$('feed');b.prepend(row);while(b.rows.length>14)b.deleteRow(-1);$('ctWarn').textContent=hits;
+if(hit&&!SITES.some(s=>s.dom===p[0])){SITES.push(D({id:'W-'+String(SITES.length+1).padStart(3,'0'),cid:'CT-ALERT',url:p[0],final:p[0],fam:p[1],age:0,ip:SITES.find(s=>s.fam===p[1]&&s.ip).ip,asn:SITES.find(s=>s.fam===p[1]&&s.ip).asn,ns:SITES.find(s=>s.fam===p[1]&&s.ns).ns,hosting:SITES.find(s=>s.fam===p[1]&&s.hosting).hosting,upi:SITES.find(s=>s.fam===p[1]).upi,payee:SITES.find(s=>s.fam===p[1]).payee,pay:SITES.find(s=>s.fam===p[1]).pay,flags:['d1','d2','d3','i3','i4'].concat(SITES.find(s=>s.fam===p[1]).pay!=='None shown'?['p1']:[]),conf:.7,kit:p[2],time:clock()}));const n=SITES.at(-1);n.dom=n.url;n.type=FAM[n.fam].type;n.fraud=FAM[n.fam].fraud;n.verType=n.type;audit('Early warning: '+p[0]+' matched '+p[1]+', captured');renderSites()}}
+for(let i=0;i<4;i++)addFeed();
+setInterval(()=>{if(feedOn)addFeed()},3200);
+$('feedBtn').addEventListener('click',()=>{feedOn=!feedOn;$('feedBtn').textContent=feedOn?'Pause feed':'Resume feed';$('liveDot').style.opacity=feedOn?1:.4});
+
+const MON=[['08:30','loan-turant.example','Resolved IP','198.51.100.7','198.51.100.9','Infrastructure moved within same ASN'],['08:30','growfast-trades.example','Payment identifier','trader.k91@upi','trader.k92@upi','Repeated change in payment identifier'],['08:30','old-lottery-win.example','Availability','Online','DNS failure','Site down'],['08:30','kyc-update-portal.example','Blacklist status','Reported','Confirmed Blacklisted','Status upgraded']];
+const MON2=[['SSL certificate','DV cert, 61 days left','New cert, 90 days','Certificate re-issued'],['Website content','Kit DNA F-07 97%','Kit DNA F-07 96%, new offer text','Content changed'],['Nameservers','ns1.fastdns-sample.example','ns1.newdns-sample.example','DNS provider changed']];
+function renderMon(){$('monBody').innerHTML=MON.map(m=>'<tr><td class="num">'+m[0]+'</td><td class="mono">'+esc(m[1])+'</td><td>'+m[2]+'</td><td class="mono">'+esc(m[3])+'</td><td class="mono">'+esc(m[4])+'</td><td>'+m[5]+'</td></tr>').join('')}
+let mi=0;$('monBtn').addEventListener('click',()=>{$('monBtn').disabled=true;$('monState').textContent='Checking 14 domains…';setTimeout(()=>{const m=MON2[mi%MON2.length];mi++;MON.unshift([clock(),['gf-invest-pro.example','growfast-trade.example','taskearn-daily.example'][mi%3],m[0],m[1],m[2],m[3]]);renderMon();$('monBtn').disabled=false;$('monState').textContent='Last check '+clock()+' · 1 change found';audit('Monitoring check: 1 change')},1400)});
+renderMon();
+
+$('ruleBody').innerHTML=RULES.map((r,k)=>'<tr><td>'+esc(r.t)+'</td><td>'+r.g+'</td><td class="num"><input type="number" min="0" max="20" value="'+r.w+'" data-r="'+k+'" aria-label="Weight for '+esc(r.t)+'"></td></tr>').join('');
+$('ruleBody').addEventListener('change',e=>{const k=e.target.dataset.r;if(k!==undefined){const r=RULES[+k];r.w=Math.max(0,Math.min(20,+e.target.value||0));e.target.value=r.w;audit('Weight changed: '+r.t+' → '+r.w);renderSites();toast('All websites re-scored')}});
+['tM','tH','tC'].forEach(i=>$(i).addEventListener('change',()=>{TH={M:+$('tM').value,H:+$('tH').value,C:+$('tC').value};audit('Risk bands set to '+TH.M+'/'+TH.H+'/'+TH.C+'%');renderSites();toast('All websites re-scored')}));
+const SRC=[['Internal NCRP history',1],['Internal takedown records',1],['Authorised feed 1 (sample)',1],['Authorised feed 2 (sample)',0]];
+$('srcList').innerHTML=SRC.map((s,k)=>'<label class="src"><span>'+s[0]+'</span><input type="checkbox" data-s="'+k+'"'+(s[1]?' checked':'')+'></label>').join('');
+$('srcList').addEventListener('change',e=>{const k=e.target.dataset.s;if(k!==undefined){audit((e.target.checked?'Enabled ':'Disabled ')+SRC[+k][0]);toast('Source '+(e.target.checked?'enabled':'disabled'))}});
+
+audit('Session opened by duty officer');audit('Daily run completed: 50 complaints, 16 records');
+renderLog(LOG.length);kpis();famList();renderSites();go(location.hash.slice(1)||'overview');
+}
+</script>
+</body>
+</html>
